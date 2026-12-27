@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<title>Bonne année</title>
+<style>
+  body { margin: 0; height: 100vh; height: 100dvh; display: flex; gap: 4px; background: #000; overflow: hidden }
+  @media (orientation: portrait) { body { flex-direction: column } }
+  div { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden }
+  img { position: absolute; left: 0; top: 0; transform-origin: 0 0; visibility: hidden }
+  [hidden] { display: none }
+  #fete img { width: 100%; height: 100%; object-fit: contain }
+  button { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); padding: 10px 16px; border: 0; border-radius: 6px; background: #0009; color: #ddd; font: 14px system-ui; cursor: pointer; opacity: 0; transition: opacity .3s }
+  body.bouge button, button:focus-visible { opacity: 1 }
+  body:not(.bouge) { cursor: none }
+</style>
+<body>
+<div id="j" hidden></div><div id="h" hidden></div><div id="m" hidden></div><div id="s"></div>
+<div id="vingt" hidden></div><div id="an" hidden></div><div id="fete" hidden></div>
+<button type="button">Voir la fin</button>
+<script src="nombres/moteur.js"></script>
+<script>
+const FETE = 11;
+const ANNEE = 8, PHOTO = 2; // secondes : la nouvelle année, puis chaque photo de fête
+const elt = (id) => document.getElementById(id);
+const lent = [1500, 3000], vif = [200, 450];
+const cadres = { j: [60, lent], h: [24, lent], m: [60, lent], s: [60, vif], vingt: [21, [800, 2200]], an: [60, [800, 2200]] };
+for (const id in cadres) cadres[id] = creerCadre(elt(id), ...cadres[id]);
+const fete = Array.from({ length: FETE }, (_, k) => {
+  const img = elt("fete").appendChild(new Image());
+  img.src = `nombres/fete/${deux(k)}.jpg`;
+  img.alt = "";
+  return img;
+});
+
+// 1er janvier qui vient ; dans les douze heures qui suivent minuit, celui qu'on fête encore
+const debut = new Date();
+let minuit = new Date(debut.getFullYear(), 0, 1);
+if (debut - minuit > 12 * 3600e3) minuit = new Date(debut.getFullYear() + 1, 0, 1);
+const annee = minuit.getFullYear();
+let cible = +minuit;
+
+let visibles = "";
+/** Montre ces cadres et leurs nombres, cache les autres. */
+function montrer(valeurs, zoomer) {
+  const noms = Object.keys(valeurs).join();
+  const change = noms !== visibles;
+  visibles = noms;
+  if (change) for (const id of [...Object.keys(cadres), "fete"]) elt(id).hidden = !(id in valeurs);
+  for (const id in valeurs)
+    if (id !== "fete") cadres[id].montrer(valeurs[id], zoomer, change || !zoomer); // si la place change, il faut recadrer
+}
+function afficher(zoomer) {
+  const reste = Math.ceil((cible - Date.now()) / 1000);
+  if (reste >= 0) {
+    const [j, h, m, s] = [Math.floor(reste / 86400), Math.floor(reste / 3600) % 24, Math.floor(reste / 60) % 60, reste % 60];
+    // ce qui est épuisé disparaît : la dernière minute prend tout l'écran
+    montrer({ ...(j && j < 60 && { j }), ...((j || h) && { h }), ...((j || h || m) && { m }), s }, zoomer);
+    document.title = `${j ? `${j} j ` : ""}${[h, m, s].map(deux).join(":")}`;
+    return;
+  }
+  document.title = `Bonne année ${annee}`;
+  const depuis = -1 - reste, tour = ANNEE + Math.ceil(FETE * PHOTO), t = depuis % tour;
+  if (t < ANNEE && annee % 100 < 60) return montrer({ vingt: 20, an: annee % 100 }, zoomer);
+  montrer({ fete: 0 }, zoomer);
+  const k = Math.floor(Math.max(0, t - ANNEE) / PHOTO) % FETE;
+  fete.forEach((img, n) => { img.style.visibility = n === k ? "visible" : "hidden"; });
+}
+let prochain;
+function battre() {
+  afficher(true);
+  // au passage de chaque seconde du décompte
+  prochain = setTimeout(battre, ((((cible - Date.now()) % 1000) + 1000) % 1000 || 1000) + 5);
+}
+battre();
+addEventListener("resize", () => afficher(false));
+
+const bouton = document.querySelector("button");
+bouton.onclick = () => {
+  const essai = cible !== +minuit;
+  cible = essai ? +minuit : Date.now() + 12_000;
+  bouton.textContent = essai ? "Voir la fin" : "Revenir au vrai décompte";
+  clearTimeout(prochain);
+  battre();
+};
+let repos;
+const reveiller = () => {
+  document.body.classList.add("bouge");
+  clearTimeout(repos);
+  repos = setTimeout(() => document.body.classList.remove("bouge"), 3000);
+};
+for (const geste of ["pointermove", "pointerdown"]) addEventListener(geste, reveiller);
+reveiller();
+
+// la fin est prête d'avance ; l'écran reste allumé si l'appareil le permet
+setTimeout(() => {
+  for (let n = 12; n >= 0; n--) cadres.s.preparer(n);
+  cadres.vingt.preparer(20);
+  if (annee % 100 < 60) cadres.an.preparer(annee % 100);
+}, 1500);
+const veiller = () => document.visibilityState === "visible" && navigator.wakeLock?.request("screen").catch(() => {});
+veiller();
+document.addEventListener("visibilitychange", () => {
+  veiller();
+  afficher(false);
+});
+</script>
+</html>
