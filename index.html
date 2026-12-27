@@ -12,14 +12,11 @@
   img { position: absolute; left: 0; top: 0; transform-origin: 0 0; visibility: hidden }
   [hidden] { display: none }
   #fete img { width: 100%; height: 100%; object-fit: contain }
-  button { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); padding: 10px 16px; border: 0; border-radius: 6px; background: #0009; color: #ddd; font: 14px system-ui; cursor: pointer; opacity: 0; transition: opacity .3s }
-  body.bouge button, button:focus-visible { opacity: 1 }
   body:not(.bouge) { cursor: none }
 </style>
 <body>
 <div id="j" hidden></div><div id="h" hidden></div><div id="m" hidden></div><div id="s"></div>
 <div id="vingt" hidden></div><div id="an" hidden></div><div id="fete" hidden></div>
-<button type="button">Voir la fin</button>
 <script src="nombres/moteur.js"></script>
 <script>
 const FETE = 11;
@@ -40,7 +37,7 @@ const debut = new Date();
 let minuit = new Date(debut.getFullYear(), 0, 1);
 if (debut - minuit > 12 * 3600e3) minuit = new Date(debut.getFullYear() + 1, 0, 1);
 const annee = minuit.getFullYear();
-let cible = +minuit;
+const cible = +minuit;
 
 let visibles = "";
 /** Montre ces cadres et leurs nombres, cache les autres. */
@@ -68,23 +65,14 @@ function afficher(zoomer) {
   const k = Math.floor(Math.max(0, t - ANNEE) / PHOTO) % FETE;
   fete.forEach((img, n) => { img.style.visibility = n === k ? "visible" : "hidden"; });
 }
-let prochain;
 function battre() {
   afficher(true);
   // au passage de chaque seconde du décompte
-  prochain = setTimeout(battre, ((((cible - Date.now()) % 1000) + 1000) % 1000 || 1000) + 5);
+  setTimeout(battre, ((((cible - Date.now()) % 1000) + 1000) % 1000 || 1000) + 5);
 }
 battre();
 addEventListener("resize", () => afficher(false));
 
-const bouton = document.querySelector("button");
-bouton.onclick = () => {
-  const essai = cible !== +minuit;
-  cible = essai ? +minuit : Date.now() + 12_000;
-  bouton.textContent = essai ? "Voir la fin" : "Revenir au vrai décompte";
-  clearTimeout(prochain);
-  battre();
-};
 let repos;
 const reveiller = () => {
   document.body.classList.add("bouge");
