@@ -23,7 +23,7 @@ const FETE = 11;
 const ANNEE = 8, PHOTO = 2; // secondes : la nouvelle année, puis chaque photo de fête
 const elt = (id) => document.getElementById(id);
 const lent = [1500, 3000], vif = [200, 450];
-const cadres = { j: [60, lent], h: [24, lent], m: [60, lent], s: [60, vif], vingt: [21, [800, 2200]], an: [60, [800, 2200]] };
+const cadres = { j: [60, lent, -1], h: [24, lent, -1], m: [60, lent, -1], s: [60, vif, -8], vingt: [21, [800, 2200]], an: [60, [800, 2200]] };
 for (const id in cadres) cadres[id] = creerCadre(elt(id), ...cadres[id]);
 const fete = Array.from({ length: FETE }, (_, k) => {
   const img = elt("fete").appendChild(new Image());
